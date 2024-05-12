@@ -19,3 +19,7 @@ package collector
 type ZFSConfig struct {
 	Enabled bool `ini:"zfs"`
 }
+
+func init() {
+	registerCollector("zfs", defaultEnabled, NewZFSCollector)
+}
