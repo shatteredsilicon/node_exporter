@@ -19,7 +19,7 @@ require (
 	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mdlayher/ethtool v0.1.0
 	github.com/mdlayher/netlink v1.7.2
-	github.com/mdlayher/wifi v0.1.0
+	github.com/mdlayher/wifi v0.2.0
 	github.com/opencontainers/selinux v1.13.1
 	github.com/prometheus-community/go-runit v0.1.0
 	github.com/prometheus/client_golang v1.19.0
