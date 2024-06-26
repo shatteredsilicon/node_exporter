@@ -379,7 +379,7 @@ There is a Grafana dashboard for Host available as a part of [PMM](https://www.p
 
 ## TLS endpoint
 
-** EXPERIMENTAL **
+**EXPERIMENTAL**
 
 The exporter supports TLS via a new web configuration file.
 
