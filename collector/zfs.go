@@ -18,10 +18,9 @@ package collector
 
 import (
 	"errors"
+	"log/slog"
 	"strings"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
@@ -43,11 +42,11 @@ type zfsCollector struct {
 	linuxZpoolObjsetPath string
 	linuxZpoolStatePath  string
 	linuxPathMap         map[string]string
-	logger               log.Logger
+	logger               *slog.Logger
 }
 
 // NewZFSCollector returns a new Collector exposing ZFS statistics.
-func NewZFSCollector(logger log.Logger) (Collector, error) {
+func NewZFSCollector(logger *slog.Logger) (Collector, error) {
 	return &zfsCollector{
 		linuxProcpathBase:    "spl/kstat/zfs",
 		linuxZpoolIoPath:     "/*/io",
@@ -74,7 +73,7 @@ func (c *zfsCollector) Update(ch chan<- prometheus.Metric) error {
 
 	if _, err := c.openProcFile(c.linuxProcpathBase); err != nil {
 		if err == errZFSNotAvailable {
-			level.Debug(c.logger).Log("err", err)
+			c.logger.Debug(err.Error())
 			return ErrNoData
 		}
 	}
@@ -82,7 +81,7 @@ func (c *zfsCollector) Update(ch chan<- prometheus.Metric) error {
 	for subsystem := range c.linuxPathMap {
 		if err := c.updateZfsStats(subsystem, ch); err != nil {
 			if err == errZFSNotAvailable {
-				level.Debug(c.logger).Log("err", err)
+				c.logger.Debug(err.Error())
 				// ZFS /proc files are added as new features to ZFS arrive, it is ok to continue
 				continue
 			}

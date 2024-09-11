@@ -16,7 +16,8 @@ package main
 import (
 	"crypto/tls"
 	"fmt"
-	stdlog "log"
+	"log"
+	"log/slog"
 	"net/http"
 	_ "net/http/pprof"
 	"os"
@@ -28,13 +29,12 @@ import (
 	"strings"
 
 	"github.com/prometheus/common/promlog"
-	"github.com/prometheus/common/promlog/flag"
+	"github.com/prometheus/common/promslog"
+	"github.com/prometheus/common/promslog/flag"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/exp/slices"
 
 	"github.com/alecthomas/kingpin/v2"
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
 	promcollectors "github.com/prometheus/client_golang/prometheus/collectors"
 	versioncollector "github.com/prometheus/client_golang/prometheus/collectors/version"
@@ -58,10 +58,10 @@ type handler struct {
 	exporterMetricsRegistry *prometheus.Registry
 	includeExporterMetrics  bool
 	maxRequests             int
-	logger                  log.Logger
+	logger                  *slog.Logger
 }
 
-func newHandler(includeExporterMetrics bool, maxRequests int, logger log.Logger) *handler {
+func newHandler(includeExporterMetrics bool, maxRequests int, logger *slog.Logger) *handler {
 	h := &handler{
 		exporterMetricsRegistry: prometheus.NewRegistry(),
 		includeExporterMetrics:  includeExporterMetrics,
@@ -85,7 +85,7 @@ func newHandler(includeExporterMetrics bool, maxRequests int, logger log.Logger)
 // ServeHTTP implements http.Handler.
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	filters := r.URL.Query()["collect[]"]
-	level.Debug(h.logger).Log("msg", "collect query:", "filters", filters)
+	h.logger.Debug("collect query:", "filters", filters)
 
 	if len(filters) == 0 {
 		// No filters, use the prepared unfiltered handler.
@@ -95,7 +95,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// To serve filtered metrics, we create a filtering handler on the fly.
 	filteredHandler, err := h.innerHandler(filters...)
 	if err != nil {
-		level.Warn(h.logger).Log("msg", "Couldn't create filtered metrics handler:", "err", err)
+		h.logger.Warn("Couldn't create filtered metrics handler:", "err", err)
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte(fmt.Sprintf("Couldn't create filtered metrics handler: %s", err)))
 		return
@@ -117,14 +117,14 @@ func (h *handler) innerHandler(filters ...string) (http.Handler, error) {
 	// Only log the creation of an unfiltered handler, which should happen
 	// only once upon startup.
 	if len(filters) == 0 {
-		level.Info(h.logger).Log("msg", "Enabled collectors")
+		h.logger.Info("Enabled collectors")
 		collectors := []string{}
 		for n := range nc.Collectors {
 			collectors = append(collectors, n)
 		}
 		sort.Strings(collectors)
 		for _, c := range collectors {
-			level.Info(h.logger).Log("collector", c)
+			h.logger.Info(c)
 		}
 	}
 
@@ -139,7 +139,7 @@ func (h *handler) innerHandler(filters ...string) (http.Handler, error) {
 		handler = promhttp.HandlerFor(
 			prometheus.Gatherers{h.exporterMetricsRegistry, r},
 			promhttp.HandlerOpts{
-				ErrorLog:            stdlog.New(log.NewStdlibAdapter(level.Error(h.logger)), "", 0),
+				ErrorLog:            slog.NewLogLogger(h.logger.Handler(), slog.LevelError),
 				ErrorHandling:       promhttp.ContinueOnError,
 				MaxRequestsInFlight: h.maxRequests,
 				Registry:            h.exporterMetricsRegistry,
@@ -154,7 +154,7 @@ func (h *handler) innerHandler(filters ...string) (http.Handler, error) {
 		handler = promhttp.HandlerFor(
 			r,
 			promhttp.HandlerOpts{
-				ErrorLog:            stdlog.New(log.NewStdlibAdapter(level.Error(h.logger)), "", 0),
+				ErrorLog:            slog.NewLogLogger(h.logger.Handler(), slog.LevelError),
 				ErrorHandling:       promhttp.ContinueOnError,
 				MaxRequestsInFlight: h.maxRequests,
 			},
@@ -345,28 +345,31 @@ func init() {
 }
 
 func main() {
+	promslogConfig := &promslog.Config{}
+	flag.AddFlags(kingpin.CommandLine, promslogConfig)
 	kingpin.Version(version.Print("node_exporter"))
 	kingpin.CommandLine.UsageWriter(os.Stdout)
 	kingpin.HelpFlag.Short('h')
 	kingpin.Parse()
+	logger := promslog.New(promslogConfig)
 
 	iniCfg, err := ini.Load(*configPath)
 	if err != nil {
-		stdlog.Fatalf(fmt.Sprintf("Failed to load config file %s: %s\n", *configPath, err.Error()))
+		log.Fatal(fmt.Sprintf("Failed to load config file %s: %s\n", *configPath, err.Error()))
 	}
 
 	cfg := new(config)
 	if err = iniCfg.MapTo(cfg); err != nil {
-		stdlog.Fatalf(fmt.Sprintf("Failed to map config file %s: %s\n", *configPath, err.Error()))
+		log.Fatalf(fmt.Sprintf("Failed to map config file %s: %s\n", *configPath, err.Error()))
 	}
 
 	if iniCfg.HasSection("collectors") {
 		removeCollectorsSection(iniCfg)
 		if err = iniCfg.MapTo(cfg); err != nil {
-			stdlog.Fatalf(fmt.Sprintf("Failed to map config: %s\n", err.Error()))
+			log.Fatalf(fmt.Sprintf("Failed to map config: %s\n", err.Error()))
 		}
 		if err := iniCfg.SaveTo(*configPath); err != nil {
-			stdlog.Fatalf(fmt.Sprintf("Failed to save config file %s: %s\n", *configPath, err.Error()))
+			log.Fatalf(fmt.Sprintf("Failed to save config file %s: %s\n", *configPath, err.Error()))
 		}
 	}
 
@@ -378,16 +381,14 @@ func main() {
 		collector.DisableDefaultCollectors()
 	}
 
-	logger := promlog.New(promlogConfig)
-
-	level.Info(logger).Log("msg", "Starting node_exporter", "version", version.Info())
-	level.Info(logger).Log("msg", "Build context", "build_context", version.BuildContext())
+	logger.Info("Starting node_exporter", "version", version.Info())
+	logger.Info("Build context", "build_context", version.BuildContext())
 	if user, err := user.Current(); err == nil && user.Uid == "0" {
-		level.Warn(logger).Log("msg", "Node Exporter is running as root user. This exporter is designed to run as unprivileged user, root is not required.")
+		logger.Warn("Node Exporter is running as root user. This exporter is designed to run as unprivileged user, root is not required.")
 	}
 
 	runtime.GOMAXPROCS(*maxProcs)
-	level.Debug(logger).Log("msg", "Go MAXPROCS", "procs", runtime.GOMAXPROCS(0))
+	logger.Debug("Go MAXPROCS", "procs", runtime.GOMAXPROCS(0))
 
 	http.Handle(*metricsPath, newHandler(!*disableExporterMetrics, *maxRequests, logger))
 	if *metricsPath != "/" {
@@ -404,7 +405,7 @@ func main() {
 		}
 		landingPage, err := web.NewLandingPage(landingConfig)
 		if err != nil {
-			level.Error(logger).Log("err", err)
+			logger.Error(err.Error())
 			os.Exit(1)
 		}
 		http.Handle("/", landingPage)
@@ -414,11 +415,11 @@ func main() {
 	if *webAuthFile != "" {
 		authConfigBytes, err := os.ReadFile(*webAuthFile)
 		if err != nil {
-			level.Error(logger).Log("err", err)
+			logger.Error(err.Error())
 			os.Exit(1)
 		}
 		if err := yaml.Unmarshal(authConfigBytes, &authC); err != nil {
-			level.Error(logger).Log("err", err)
+			logger.Error(err.Error())
 			os.Exit(1)
 		}
 	}
@@ -427,13 +428,13 @@ func main() {
 	tlsMaxVer := (web.TLSVersion)(tls.VersionTLS13)
 	if tlsMinVersion != nil && *tlsMinVersion != "" {
 		if err := yaml.Unmarshal([]byte(*tlsMinVersion), &tlsMinVer); err != nil {
-			level.Error(logger).Log("err", fmt.Errorf("Unsupported tls minimum version: %s", *tlsMinVersion))
+			logger.Error(fmt.Sprintf("Unsupported tls minimum version: %s", *tlsMinVersion))
 			os.Exit(1)
 		}
 	}
 	if tlsMaxVersion != nil && *tlsMaxVersion != "" {
 		if err := yaml.Unmarshal([]byte(*tlsMaxVersion), &tlsMaxVer); err != nil {
-			level.Error(logger).Log("err", fmt.Errorf("Unsupported tls maximum version: %s", *tlsMaxVersion))
+			logger.Error(fmt.Sprintf("Unsupported tls maximum version: %s", *tlsMaxVersion))
 			os.Exit(1)
 		}
 	}
@@ -450,7 +451,7 @@ func main() {
 				}
 			}
 			if cipherSuite == nil {
-				level.Error(logger).Log("err", fmt.Errorf("Unsupported cipher suite: %s", tlsCipherSuite))
+				logger.Error(fmt.Sprintf("Unsupported cipher suite: %s", tlsCipherSuite))
 				os.Exit(1)
 			}
 			cipherSuites = append(cipherSuites, web.Cipher(cipherSuite.ID))
@@ -467,7 +468,7 @@ func main() {
 	if authC.ServerUser != "" {
 		hashedPsw, err := bcrypt.GenerateFromPassword([]byte(authC.ServerPassword), 0)
 		if err != nil {
-			level.Error(logger).Log("err", err)
+			logger.Error(err.Error())
 			os.Exit(1)
 		}
 		prometheusWebConfig.Users = map[string]string{
@@ -480,16 +481,16 @@ func main() {
 	}
 
 	if *webConfigFile == "" {
-		level.Error(logger).Log("Use web.config.file flag/config to tell the location of prometheus web file")
+		logger.Error("Use web.config.file flag/config to tell the location of prometheus web file")
 		os.Exit(1)
 	}
 	webConfigBytes, err := yaml.Marshal(prometheusWebConfig)
 	if err != nil {
-		level.Error(logger).Log("err", err)
+		logger.Error(err.Error())
 		os.Exit(1)
 	}
 	if err = os.WriteFile(*webConfigFile, webConfigBytes, 0600); err != nil {
-		level.Error(logger).Log("err", err)
+		logger.Error(err.Error())
 		os.Exit(1)
 	}
 
@@ -500,7 +501,7 @@ func main() {
 		WebConfigFile:      webConfigFile,
 	}
 	if err := web.ListenAndServe(server, toolkitFlags, logger); err != nil {
-		level.Error(logger).Log("err", err)
+		logger.Error(err.Error())
 		os.Exit(1)
 	}
 }
