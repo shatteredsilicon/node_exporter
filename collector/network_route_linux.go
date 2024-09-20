@@ -18,15 +18,13 @@ package collector
 
 import (
 	"fmt"
+	"log/slog"
 	"net"
 	"strconv"
 
-	"golang.org/x/sys/unix"
-
-	"log/slog"
-
-	"github.com/jsimonetti/rtnetlink"
+	"github.com/jsimonetti/rtnetlink/v2"
 	"github.com/prometheus/client_golang/prometheus"
+	"golang.org/x/sys/unix"
 )
 
 type networkRouteCollector struct {
