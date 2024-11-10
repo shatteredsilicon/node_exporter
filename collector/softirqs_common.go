@@ -18,7 +18,6 @@ package collector
 
 import (
 	"fmt"
-
 	"log/slog"
 
 	"github.com/prometheus/client_golang/prometheus"
