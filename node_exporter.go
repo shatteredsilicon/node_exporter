@@ -29,7 +29,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/prometheus/common/promlog"
 	"github.com/prometheus/common/promslog"
 	"github.com/prometheus/common/promslog/flag"
 	"golang.org/x/crypto/bcrypt"
@@ -350,9 +349,9 @@ var (
 		"web.tls-max-version",
 		"Maximum TLS version that is acceptable.",
 	).String()
-	promlogConfig = &promlog.Config{
-		Level:  &promlog.AllowedLevel{},
-		Format: &promlog.AllowedFormat{},
+	promlogConfig = &promslog.Config{
+		Level:  &promslog.AllowedLevel{},
+		Format: &promslog.AllowedFormat{},
 	}
 
 	_ = kingpin.Flag("c", "").Hidden().Short('c').Action(convertFlagAction('c')).Strings()
@@ -633,8 +632,8 @@ type runtimeConfig struct {
 }
 
 type logConfig struct {
-	Level  promlog.AllowedLevel  `ini:"level"`
-	Format promlog.AllowedFormat `ini:"format"`
+	Level  promslog.AllowedLevel  `ini:"level"`
+	Format promslog.AllowedFormat `ini:"format"`
 }
 
 func configVisit(cfg *config, visitFn func(string, string, reflect.Value)) {
