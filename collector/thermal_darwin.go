@@ -50,7 +50,7 @@ import (
 	"log/slog"
 	"unsafe"
 
-	"github.com/prometheus/node_exporter/collector/utils"
+	"github.com/shatteredsilicon/node_exporter/collector/utils"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
