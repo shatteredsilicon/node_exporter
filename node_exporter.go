@@ -350,8 +350,8 @@ var (
 		"Maximum TLS version that is acceptable.",
 	).String()
 	promlogConfig = &promslog.Config{
-		Level:  &promslog.AllowedLevel{},
-		Format: &promslog.AllowedFormat{},
+		Level:  &promslog.Level{},
+		Format: &promslog.Format{},
 	}
 
 	_ = kingpin.Flag("c", "").Hidden().Short('c').Action(convertFlagAction('c')).Strings()
@@ -632,8 +632,8 @@ type runtimeConfig struct {
 }
 
 type logConfig struct {
-	Level  promslog.AllowedLevel  `ini:"level"`
-	Format promslog.AllowedFormat `ini:"format"`
+	Level  promslog.Level  `ini:"level"`
+	Format promslog.Format `ini:"format"`
 }
 
 func configVisit(cfg *config, visitFn func(string, string, reflect.Value)) {
