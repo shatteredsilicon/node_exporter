@@ -6,7 +6,7 @@ require (
 	github.com/alecthomas/kingpin/v2 v2.4.0
 	github.com/beevik/ntp v1.4.3
 	github.com/coreos/go-systemd/v22 v22.6.0
-	github.com/dennwc/btrfs v0.0.0-20240418142341-0167142bde7a
+	github.com/dennwc/btrfs v0.0.0-20241002142654-12ae127e0bf6
 	github.com/ema/qdisc v1.0.0
 	github.com/godbus/dbus/v5 v5.1.0
 	github.com/hashicorp/go-envparse v0.1.0
@@ -28,7 +28,7 @@ require (
 	github.com/prometheus/procfs v0.17.0
 	github.com/safchain/ethtool v0.6.2
 	golang.org/x/crypto v0.52.0
-	golang.org/x/exp v0.0.0-20240909161429-701f63a606c0
+	golang.org/x/exp v0.0.0-20250911091902-df9299821621
 	golang.org/x/sys v0.45.0
 	gopkg.in/ini.v1 v1.67.0
 	gopkg.in/yaml.v2 v2.4.0
