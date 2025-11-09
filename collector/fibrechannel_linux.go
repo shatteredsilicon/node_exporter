@@ -12,7 +12,6 @@
 // limitations under the License.
 
 //go:build !nofibrechannel
-// +build !nofibrechannel
 
 package collector
 
