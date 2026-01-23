@@ -28,7 +28,6 @@ require (
 	github.com/prometheus/procfs v0.19.2
 	github.com/safchain/ethtool v0.7.0
 	golang.org/x/crypto v0.52.0
-	golang.org/x/exp v0.0.0-20250911091902-df9299821621
 	golang.org/x/sys v0.45.0
 	gopkg.in/ini.v1 v1.67.0
 	gopkg.in/yaml.v2 v2.4.0
