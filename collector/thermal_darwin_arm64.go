@@ -46,7 +46,7 @@ import (
 	"unsafe"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/node_exporter/collector/utils"
+	"github.com/shatteredsilicon/node_exporter/collector/utils"
 )
 
 const absoluteZeroCelsius = -273.15
