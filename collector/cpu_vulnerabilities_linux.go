@@ -44,7 +44,7 @@ type CPUVulnerabilitiesConfig struct {
 	Enabled bool `ini:"cpu_vulnerabilities"`
 }
 
-func NewVulnerabilitySysfsCollector(logger *slog.Logger) (Collector, error) {
+func NewVulnerabilitySysfsCollector(_ *slog.Logger) (Collector, error) {
 	return &cpuVulnerabilitiesCollector{}, nil
 }
 
