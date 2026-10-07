@@ -16,21 +16,15 @@
 package collector
 
 import (
-	"flag"
 	"fmt"
 	"log/slog"
 
+	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs/bcache"
 )
 
-var (
-	priorityStats = flag.Bool(
-		"collector.bcache.priorityStats",
-		false,
-		"Expose expensive priority stats.",
-	)
-)
+var priorityStats = kingpin.Flag("collector.bcache.priorityStats", "Expose expensive priority stats.").Bool()
 
 type BCacheConfig struct {
 	Enabled       bool `ini:"bcache"`
@@ -161,7 +155,6 @@ func bcachePeriodStatsToMetric(ps *bcache.PeriodStats, labelValue string) []bcac
 
 // UpdateBcacheStats collects statistics for one bcache ID.
 func (c *bcacheCollector) updateBcacheStats(ch chan<- prometheus.Metric, s *bcache.Stats) {
-
 	const (
 		subsystem = "bcache"
 	)

@@ -41,12 +41,10 @@ type BuddyInfoConfig struct {
 	Enabled bool `ini:"buddyinfo"`
 }
 
-var (
-	buddyinfoBlocks = prometheus.NewDesc(
-		prometheus.BuildFQName(namespace, buddyInfoSubsystem, "blocks"),
-		"Count of free blocks according to size.",
-		[]string{"node", "zone", "size"}, nil,
-	)
+var buddyinfoBlocks = prometheus.NewDesc(
+	prometheus.BuildFQName(namespace, buddyInfoSubsystem, "blocks"),
+	"Count of free blocks according to size.",
+	[]string{"node", "zone", "size"}, nil,
 )
 
 // NewBuddyinfoCollector returns a new Collector exposing buddyinfo stats.
