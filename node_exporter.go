@@ -343,25 +343,25 @@ func main() {
 		App:            kingpin.CommandLine,
 		Name:           "node_exporter",
 		Description:    "Prometheus Node Exporter",
-		DefaultAddress: ":9100",
+		DefaultAddress: "",
 		MetricsHandlerFactory: func(b *bootstrap.Bootstrap) (http.Handler, error) {
 			iniCfg, err := ini.Load(*configPath)
 			if err != nil {
-				log.Fatal(fmt.Sprintf("Failed to load config file %s: %s\n", *configPath, err.Error()))
+				log.Fatalf("Failed to load config file %s: %s\n", *configPath, err.Error())
 			}
 
 			cfg := new(config)
 			if err = iniCfg.MapTo(cfg); err != nil {
-				log.Fatalf(fmt.Sprintf("Failed to map config file %s: %s\n", *configPath, err.Error()))
+				log.Fatalf("Failed to map config file %s: %s\n", *configPath, err.Error())
 			}
 
 			if iniCfg.HasSection("collectors") {
 				removeCollectorsSection(iniCfg)
 				if err = iniCfg.MapTo(cfg); err != nil {
-					log.Fatalf(fmt.Sprintf("Failed to map config: %s\n", err.Error()))
+					log.Fatalf("Failed to map config: %s\n", err.Error())
 				}
 				if err := iniCfg.SaveTo(*configPath); err != nil {
-					log.Fatalf(fmt.Sprintf("Failed to save config file %s: %s\n", *configPath, err.Error()))
+					log.Fatalf("Failed to save config file %s: %s\n", *configPath, err.Error())
 				}
 			}
 
@@ -458,6 +458,10 @@ func main() {
 			if err = os.WriteFile(*b.FlagConfig.WebConfigFile, webConfigBytes, 0600); err != nil {
 				logger.Error(err.Error())
 				os.Exit(1)
+			}
+
+			if len(*b.FlagConfig.WebListenAddresses) > 1 && (*b.FlagConfig.WebListenAddresses)[0] == "" {
+				*b.FlagConfig.WebListenAddresses = (*b.FlagConfig.WebListenAddresses)[1:]
 			}
 
 			runtime.GOMAXPROCS(*maxProcs)
