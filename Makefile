@@ -1,6 +1,8 @@
 unexport GOBIN
 
 GO           ?= go
+pkgs          = ./...
+test-flags   := -race
 
 all:: test
 

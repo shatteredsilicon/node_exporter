@@ -16,7 +16,6 @@ package main
 import (
 	"crypto/tls"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	_ "net/http/pprof"
@@ -29,7 +28,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/grafana/grafana/pkg/cmd/grafana-cli/logger"
 	"github.com/prometheus/common/promslog"
 	"golang.org/x/crypto/bcrypt"
 
@@ -347,21 +345,25 @@ func main() {
 		MetricsHandlerFactory: func(b *bootstrap.Bootstrap) (http.Handler, error) {
 			iniCfg, err := ini.Load(*configPath)
 			if err != nil {
-				log.Fatalf("Failed to load config file %s: %s\n", *configPath, err.Error())
+				b.Logger.Error(fmt.Sprintf("Failed to load config file %s: %s\n", *configPath, err.Error()))
+				os.Exit(1)
 			}
 
 			cfg := new(config)
 			if err = iniCfg.MapTo(cfg); err != nil {
-				log.Fatalf("Failed to map config file %s: %s\n", *configPath, err.Error())
+				b.Logger.Error(fmt.Sprintf("Failed to map config file %s: %s\n", *configPath, err.Error()))
+				os.Exit(1)
 			}
 
 			if iniCfg.HasSection("collectors") {
 				removeCollectorsSection(iniCfg)
 				if err = iniCfg.MapTo(cfg); err != nil {
-					log.Fatalf("Failed to map config: %s\n", err.Error())
+					b.Logger.Error(fmt.Sprintf("Failed to map config: %s\n", err.Error()))
+					os.Exit(1)
 				}
 				if err := iniCfg.SaveTo(*configPath); err != nil {
-					log.Fatalf("Failed to save config file %s: %s\n", *configPath, err.Error())
+					b.Logger.Error(fmt.Sprintf("Failed to save config file %s: %s\n", *configPath, err.Error()))
+					os.Exit(1)
 				}
 			}
 
@@ -380,11 +382,11 @@ func main() {
 			if *webAuthFile != "" {
 				authConfigBytes, err := os.ReadFile(*webAuthFile)
 				if err != nil {
-					logger.Error(err.Error())
+					b.Logger.Error(err.Error())
 					os.Exit(1)
 				}
 				if err := yaml.Unmarshal(authConfigBytes, &authC); err != nil {
-					logger.Error(err.Error())
+					b.Logger.Error(err.Error())
 					os.Exit(1)
 				}
 			}
@@ -393,13 +395,13 @@ func main() {
 			tlsMaxVer := (web.TLSVersion)(tls.VersionTLS13)
 			if tlsMinVersion != nil && *tlsMinVersion != "" {
 				if err := yaml.Unmarshal([]byte(*tlsMinVersion), &tlsMinVer); err != nil {
-					logger.Error(fmt.Sprintf("Unsupported tls minimum version: %s", *tlsMinVersion))
+					b.Logger.Error(fmt.Sprintf("Unsupported tls minimum version: %s", *tlsMinVersion))
 					os.Exit(1)
 				}
 			}
 			if tlsMaxVersion != nil && *tlsMaxVersion != "" {
 				if err := yaml.Unmarshal([]byte(*tlsMaxVersion), &tlsMaxVer); err != nil {
-					logger.Error(fmt.Sprintf("Unsupported tls maximum version: %s", *tlsMaxVersion))
+					b.Logger.Error(fmt.Sprintf("Unsupported tls maximum version: %s", *tlsMaxVersion))
 					os.Exit(1)
 				}
 			}
@@ -416,7 +418,7 @@ func main() {
 						}
 					}
 					if cipherSuite == nil {
-						logger.Error(fmt.Sprintf("Unsupported cipher suite: %s", tlsCipherSuite))
+						b.Logger.Error(fmt.Sprintf("Unsupported cipher suite: %s", tlsCipherSuite))
 						os.Exit(1)
 					}
 					cipherSuites = append(cipherSuites, web.Cipher(cipherSuite.ID))
@@ -433,7 +435,7 @@ func main() {
 			if authC.ServerUser != "" {
 				hashedPsw, err := bcrypt.GenerateFromPassword([]byte(authC.ServerPassword), 0)
 				if err != nil {
-					logger.Error(err.Error())
+					b.Logger.Error(err.Error())
 					os.Exit(1)
 				}
 				prometheusWebConfig.Users = map[string]string{
@@ -446,17 +448,17 @@ func main() {
 			}
 
 			if *b.FlagConfig.WebConfigFile == "" {
-				logger.Error("Use web.config.file flag/config to tell the location of prometheus web file")
+				b.Logger.Error("Use web.config.file flag/config to tell the location of prometheus web file")
 				os.Exit(1)
 			}
 
 			webConfigBytes, err := yaml.Marshal(prometheusWebConfig)
 			if err != nil {
-				logger.Error(err.Error())
+				b.Logger.Error(err.Error())
 				os.Exit(1)
 			}
 			if err = os.WriteFile(*b.FlagConfig.WebConfigFile, webConfigBytes, 0600); err != nil {
-				logger.Error(err.Error())
+				b.Logger.Error(err.Error())
 				os.Exit(1)
 			}
 
