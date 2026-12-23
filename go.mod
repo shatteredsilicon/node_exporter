@@ -1,6 +1,8 @@
 module github.com/shatteredsilicon/node_exporter
 
-go 1.26.0
+go 1.27.4
+
+godebug multipathtcp=0
 
 require (
 	github.com/alecthomas/kingpin/v2 v2.4.0
@@ -27,7 +29,7 @@ require (
 	github.com/prometheus/exporter-toolkit v0.20.0
 	github.com/prometheus/procfs v0.23.0
 	github.com/safchain/ethtool v0.7.0
-	golang.org/x/crypto v0.58.0
+	golang.org/x/crypto v0.58.1-0.20261009181718-2f1f834330b2
 	golang.org/x/sys v0.50.0
 	gopkg.in/ini.v1 v1.67.0
 	gopkg.in/yaml.v2 v2.4.0
